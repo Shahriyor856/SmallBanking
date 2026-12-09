@@ -1,112 +1,73 @@
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field 
+
+from database import get_connection, init_db
+
+app = FastAPI()
 
 
-def show_balance(balance):
+# Allow the NUXT app (port 3000) to call this API (port 8000)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:3000"],
+    allow_methods=["*"],
+    allow_headers=["*"],
 
-    print("***********************")
-    print(f"The current balance is ${balance:.2f}")
-    # print("***********************")
+)
 
-
-def deposit():
-    amount = float(
-        input("Enter the amount:"))
-    # print("***********************")
-    if amount <= 0:
-        print("***********************")
-        print("You cannot deposit a negative amount or zero.")
-        print("***********************")
-        return 0
-    else:
-        print("***********************")
-        print(f"${amount:.2f} was deposited successfully.")
-        return amount
+init_db() 
 
 
-def withdraw(balance):
-    print("***********************")
-    amount = float(
-        input("Enter the amount:"))
-    # print("***********************")
-
-    if amount > balance:
-        print("***********************")
-        print("You do not have enough funds.")
-        print("***********************")
-        return 0
-
-    elif amount <= 0:
-        print("***********************")
-        print("Amount must be greater than 0.")
-        # print("***********************")
-        return 0
-    else:
-        print("***********************")
-        print(f"${amount:.2f} was withdrawn successfully.")
-        return amount
+# The shape of the request body: {"amount": 100}
+class AmountIn(BaseModel):
+    amount: float = Field(gt=0) # gt=0 means "must be greater than 0"
 
 
-def history(transactions):
-    print("***********************")
-    print("Transaction History:")
-    # print("***********************")
-
-    if not transactions:
-
-        print("No transactions yet.")
-
-    else:
-        for i, (kind, amount) in enumerate(transactions, 1):
-            print(f"{i}. {kind}: ${amount:.2f}")
-    print("***********************")
+def get_balance(conn):
+    # Balance = all deposits mines all withdrawals
+    row = conn.execute("""
+    SELECT COALESCE(SUM(CASE WHEN type = 'Deposit' THEN amount ELSE -amount END
+    ), 0) AS balance 
+    FROM transactions
+    """).fetchone()
+    return row["balance"]
 
 
-def main():
 
-    balance = 0
-    transaction_history = []
-    is_running = True
-
-    while is_running:
-        print("***********************")
-        print("    Banking Program    ")
-        print("***********************")
-        print("1.Show Balance")
-        print("2.Deposit")
-        print("3.Withdraw")
-        print("4.Transaction History")
-        print("5.Exit")
-        print("***********************")
-
-        choice = input("Enter your choice (1-4): ")
-
-        if choice == "1":
-            show_balance(balance)
-        elif choice == "2":
-            amount = deposit()
-            if amount > 0:
-                balance += amount
-                transaction_history.append(("Deposited", amount))
-        elif choice == "3":
-            amount = withdraw(balance)
-            if amount > 0:
-                balance -= amount
-                transaction_history.append(("Withdrew", amount))
-        elif choice == "4":
-            history(transaction_history)
-        elif choice == "5":
-            is_running = False
-            print(
-                "You have exited the banking program.")
-        else:
-            print("***********************")
-            print(
-                "That is not a valid choice.")
-            print("***********************")
-
-    print("***********************")
-    print("Thank you, have a nice day!")
-    print("***********************")
+@app.get("/balance")
+def balance(): 
+    with get_connection() as conn:
+        return {"balance": get_balance(conn)}
 
 
-if __name__ == "__main__":
-    main()
+@app.post("/deposit") 
+def deposit(data: AmountIn):
+    with get_connection() as conn:
+        conn.execute(
+            "INSERT INTO transactions (type, amount) VALUES (?, ?)",
+            ("Deposit", data.amount), 
+        )
+        return {"balance": get_balance(conn)}
+
+
+@app.post("/withdraw")
+def withdraw(data: AmountIn):
+    with get_connection() as conn:
+        if data.amount > get_balance(conn): 
+            raise HTTPException(status_code=400, detail="You do not have enough funds.")
+        conn.execute(
+            "INSERT INTO transactions (type, amount) VALUES (?, ?)",
+            ("Withdraw", data.amount),
+        )
+        return {"balance": get_balance(conn)}
+
+
+@app.get("/history")
+def history(): 
+    with get_connection() as conn:
+        rows = conn.execute(
+            "SELECT id, type, amount, created_at FROM transactions ORDER BY id DESC"
+        ).fetchall()
+        return [dict(row) for row in rows]    
+    
