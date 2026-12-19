@@ -59,7 +59,7 @@ def history(transactions):
             print(f"{i}. {kind}: ${amount:.2f}")
     print("***********************")
 
-
+        
 def main():
 
     balance = 0

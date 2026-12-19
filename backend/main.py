@@ -70,4 +70,15 @@ def history():
             "SELECT id, type, amount, created_at FROM transactions ORDER BY id DESC"
         ).fetchall()
         return [dict(row) for row in rows]    
-    
+
+
+
+
+
+@app.get("/count")
+def count():
+    with get_connection() as conn:
+        rows = conn.execute(
+            "SELECT COUNT(*) AS count FROM transactions"
+        ).fetchall()
+        return [dict(row) for row in rows]
