@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Transaction } from '~/composables/useBank'
 
-defineProps<{ items: Transaction[] }>()
+defineProps<{ items: Transaction[]; count: number }>()
 </script>
 
 
@@ -9,8 +9,11 @@ defineProps<{ items: Transaction[] }>()
 
 
 <template>
-    <div class="rounded-2xl bg-white p-6 shadow">
-        <h2 class="mb-4 font-semibold">Transaction history</h2>
+    <div class="rounded-2xl bg-white p-6 shadow max-h-96 overflow-y-auto">
+        <div class=" flex justify-between">
+            <h2 class="mb-4 font-semibold">Transaction history</h2>
+            <h2 class="mb-4 font-semibold">Total transactions: {{ count }}</h2>
+        </div>
         <p v-if="!items.length" class=" text-sm text-gray-500">No transactions yet</p>
 
         <table v-else class=" w-full  text-sm">

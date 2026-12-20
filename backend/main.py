@@ -78,7 +78,7 @@ def history():
 @app.get("/count")
 def count():
     with get_connection() as conn:
-        rows = conn.execute(
+        row = conn.execute(
             "SELECT COUNT(*) AS count FROM transactions"
-        ).fetchall()
-        return [dict(row) for row in rows]
+        ).fetchone()
+        return {"count": row["count"]}

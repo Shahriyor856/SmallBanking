@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const { balance, history, error, load, send } = useBank()
+const { balance, history, count, error, load, send } = useBank()
 
 
 // Load data when the page opens in the browser
@@ -18,7 +18,7 @@ onMounted(load)
                 {{ error }}
             </p>
             <TransactionForm @submit="send" />
-            <HistoryTable :items="history" />
+            <HistoryTable :items="history" , :count="count" />
         </div>
     </main>
 </template>

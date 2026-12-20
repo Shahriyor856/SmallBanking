@@ -12,16 +12,19 @@ export function useBank() {
 
   const balance = useState<number>("balance", () => 0);
   const history = useState<Transaction[]>("history", () => []);
+  const count = useState<number>("count", () => 0);
   const error = useState<string | null>("error", () => null);
 
   async function load() {
     // Run both requests at the same time
-    const [b, h] = await Promise.all([
+    const [b, h, c] = await Promise.all([
       $fetch<{ balance: number }>(`${API}/balance`),
       $fetch<Transaction[]>(`${API}/history`),
+      $fetch<{ count: number }>(`${API}/count`),
     ]);
     balance.value = b.balance;
     history.value = h;
+    count.value = c.count;
   }
 
   async function send(type: "deposit" | "withdraw", amount: number) {
@@ -38,5 +41,5 @@ export function useBank() {
     }
   }
 
-  return { balance, history, error, load, send };
+  return { balance, history, count, error, load, send };
 }
